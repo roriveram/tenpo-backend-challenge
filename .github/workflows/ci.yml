@@ -1,0 +1,84 @@
+# ============================================================
+# CI/CD con GitHub Actions (OL-4)
+# Trigger: push a main y pull_requests
+# Jobs:
+#   1. test: build + tests unitarios + tests de integración
+#   2. docker-push: (sólo en tag v*) build y push imagen a Docker Hub
+# ============================================================
+
+name: CI — Build, Test & Docker Push
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    name: Build y Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout del código
+        uses: actions/checkout@v4
+
+      - name: Configurar Java 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      # Tests unitarios + integración (TestContainers usa Docker del runner)
+      - name: Ejecutar tests
+        run: ./mvnw verify -ntp
+
+      # Publica el reporte de cobertura JaCoCo como artefacto descargable
+      - name: Subir reporte de cobertura JaCoCo
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: jacoco-report
+          path: target/site/jacoco/
+
+  docker-push:
+    name: Build y Push Imagen Docker Hub
+    runs-on: ubuntu-latest
+    needs: test
+    # Sólo se ejecuta cuando se crea un tag con formato v* (ej: v1.0.0)
+    if: startsWith(github.ref, 'refs/tags/v')
+
+    steps:
+      - name: Checkout del código
+        uses: actions/checkout@v4
+
+      - name: Configurar Java 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: Build del JAR (sin tests — ya corrieron en el job anterior)
+        run: ./mvnw -B -q -DskipTests package -ntp
+
+      - name: Login a Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Extraer versión del tag Git
+        id: version
+        run: echo "VERSION=${GITHUB_REF#refs/tags/v}" >> $GITHUB_OUTPUT
+
+      - name: Build y Push imagen Docker
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          push: true
+          tags: |
+            robertoriveradev/tenpo-challenge:${{ steps.version.outputs.VERSION }}
+            robertoriveradev/tenpo-challenge:latest

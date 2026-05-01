@@ -1,0 +1,23 @@
+{
+  "mappings": [
+    {
+      "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+      "name": "Porcentaje dinámico — respuesta fija del 10%",
+      "request": {
+        "method": "GET",
+        "url": "/percentage"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json",
+          "X-Mock-Service": "WireMock/tenpo-percentage"
+        },
+        "jsonBody": {
+          "value": 10
+        }
+      },
+      "priority": 1
+    }
+  ]
+}

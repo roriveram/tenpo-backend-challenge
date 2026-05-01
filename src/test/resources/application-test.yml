@@ -1,0 +1,36 @@
+# ============================================================
+# Perfil TEST — se activa automáticamente con @SpringBootTest
+# TestContainers levanta PostgreSQL real en Docker y @ServiceConnection
+# auto-configura las URLs de R2DBC y Flyway.
+# WireMock se levanta programáticamente por cada test que lo necesite.
+# ============================================================
+spring:
+  flyway:
+    enabled: true
+
+app:
+  rate-limit:
+    capacity: 100       # Sin rate limiting en tests para no interferir
+    refill-tokens: 100
+    refill-period-seconds: 1
+
+  percentage-service:
+    # Sobreescrito programáticamente por cada test con la URL de WireMock embebido
+    url: http://localhost:9999
+
+  resilience:
+    retry:
+      max-attempts: 3
+      wait-duration-ms: 10  # Backoff mínimo en tests para velocidad
+    circuit-breaker:
+      sliding-window-size: 10
+      failure-rate-threshold: 50
+      wait-duration-open-state-seconds: 1  # 1s en tests (no 30s)
+    time-limiter:
+      timeout-seconds: 5
+
+logging:
+  level:
+    cl.tenpo: DEBUG
+    org.testcontainers: INFO
+    com.github.dockerjava: WARN

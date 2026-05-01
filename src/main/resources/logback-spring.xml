@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Configuración de logging estructurado con Logstash Logback Encoder.
+  En producción (perfil docker): emite JSON con requestId en cada línea.
+  En desarrollo (local): emite texto plano coloreado para legibilidad.
+-->
+<configuration>
+
+    <!-- Registro explícito del converter %clr de Spring Boot — necesario para que
+         el patrón de colores funcione antes de que Spring complete su inicialización.
+         Sin esto el contexto de test falla con "no conversion class registered for [clr]". -->
+    <conversionRule conversionWord="clr"
+                    converterClass="org.springframework.boot.logging.logback.ColorConverter"/>
+    <conversionRule conversionWord="wex"
+                    converterClass="org.springframework.boot.logging.logback.WhitespaceThrowableProxyConverter"/>
+    <conversionRule conversionWord="wEx"
+                    converterClass="org.springframework.boot.logging.logback.ExtendedWhitespaceThrowableProxyConverter"/>
+
+    <!-- Propiedad que distingue perfil activo -->
+    <springProperty scope="context" name="ACTIVE_PROFILE"
+                    source="spring.profiles.active" defaultValue="local"/>
+
+    <!-- ===== Appender para desarrollo (texto plano coloreado) ===== -->
+    <appender name="CONSOLE_TEXT" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%clr(%d{HH:mm:ss.SSS}){faint} %clr(%5p) %clr(---){faint} %clr([%X{requestId:-no-id}]){cyan} %clr(%-40.40logger{39}){cyan} : %m%n</pattern>
+        </encoder>
+    </appender>
+
+    <!-- ===== Appender para producción/docker (JSON estructurado) ===== -->
+    <appender name="CONSOLE_JSON" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder class="net.logstash.logback.encoder.LogstashEncoder">
+            <!-- Incluye el requestId del MDC en cada línea JSON -->
+            <includeMdcKeyName>requestId</includeMdcKeyName>
+            <!-- Campos adicionales estáticos -->
+            <customFields>{"app":"tenpo-backend-challenge"}</customFields>
+            <!-- Formato de timestamp ISO-8601 -->
+            <timestampPattern>yyyy-MM-dd'T'HH:mm:ss.SSSZZ</timestampPattern>
+            <throwableConverter class="net.logstash.logback.stacktrace.ShortenedThrowableConverter">
+                <maxDepthPerCause>10</maxDepthPerCause>
+                <rootCauseFirst>true</rootCauseFirst>
+            </throwableConverter>
+        </encoder>
+    </appender>
+
+    <!-- Selección de appender según perfil activo -->
+    <springProfile name="docker">
+        <root level="INFO">
+            <appender-ref ref="CONSOLE_JSON"/>
+        </root>
+        <!-- Suprime logs ruidosos de infraestructura -->
+        <logger name="io.netty" level="WARN"/>
+        <logger name="reactor.netty" level="WARN"/>
+        <logger name="org.springframework.r2dbc" level="WARN"/>
+    </springProfile>
+
+    <springProfile name="!docker">
+        <root level="INFO">
+            <appender-ref ref="CONSOLE_TEXT"/>
+        </root>
+        <logger name="cl.tenpo" level="DEBUG"/>
+    </springProfile>
+
+</configuration>

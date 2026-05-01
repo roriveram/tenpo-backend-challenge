@@ -1,0 +1,106 @@
+# ============================================================
+# Configuración base — compartida por todos los perfiles
+# Cada perfil (local, docker, test) sobreescribe sólo lo que difiere
+# ============================================================
+spring:
+  application:
+    name: tenpo-backend-challenge
+
+  # Spring Data R2DBC — conexión no bloqueante a PostgreSQL
+  # La URL completa se define en cada perfil
+  r2dbc:
+    pool:
+      initial-size: 5
+      max-size: 20
+      max-idle-time: 30m
+      validation-query: SELECT 1
+
+  # Flyway — migraciones de schema (usa JDBC, no R2DBC)
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: false
+    validate-on-migrate: true
+
+  # Formato de fechas ISO-8601 en JSON.
+  # Nota: En Spring Boot 4 con Jackson 3.x (tools.jackson), la propiedad
+  # spring.jackson.serialization usa el nombre exacto del enum de Jackson 3.x.
+  # Jackson 3.x por defecto ya emite fechas en formato ISO-8601 (no Unix timestamp).
+  jackson:
+    time-zone: UTC
+
+# ============================================================
+# Actuator — observabilidad (OL-7 del plan)
+# /health para liveness/readiness, /prometheus para métricas
+# ============================================================
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus,metrics
+      base-path: /actuator
+  endpoint:
+    health:
+      show-details: when-authorized
+    prometheus:
+      enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+
+# ============================================================
+# SpringDoc — Swagger UI (CH-T3)
+# Accesible en http://localhost:8080/swagger-ui.html
+# ============================================================
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    enabled: false   # UI servida por SwaggerUiController (Spring Framework 7 rompe WebJar handler de SpringDoc)
+  show-actuator: false
+
+# ============================================================
+# Rate limiting — Bucket4j (CH-F4)
+# Configurable sin recompilar vía esta sección
+# ============================================================
+app:
+  rate-limit:
+    capacity: 3          # tokens máximos por bucket
+    refill-tokens: 3     # tokens que se recargan por período
+    refill-period-seconds: 60  # período de recarga en segundos
+
+  # Caché del porcentaje externo — Caffeine (CONSULTA-05)
+  percentage-cache:
+    ttl-minutes: 30
+    max-size: 10
+
+  # Servicio externo del porcentaje — URL configurable por perfil
+  percentage-service:
+    url: http://localhost:8081
+    connect-timeout-seconds: 2
+    read-timeout-seconds: 2
+
+  # Resilience4j — parámetros del circuit breaker y retry (CH-F2)
+  resilience:
+    retry:
+      max-attempts: 3
+      wait-duration-ms: 200
+    circuit-breaker:
+      sliding-window-size: 10
+      failure-rate-threshold: 50
+      wait-duration-open-state-seconds: 30
+    time-limiter:
+      timeout-seconds: 2
+
+# ============================================================
+# Logging — nivel base
+# El formato JSON se configura en logback-spring.xml
+# ============================================================
+logging:
+  level:
+    cl.tenpo: INFO
+    io.github.resilience4j: INFO
+    org.springframework.r2dbc: WARN

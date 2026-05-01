@@ -1,0 +1,74 @@
+# ============================================================
+# docker-compose.yml — levanta los 3 servicios del challenge:
+#   1. db: PostgreSQL 16 en Alpine
+#   2. percentage-mock: WireMock con la respuesta del porcentaje
+#   3. app: la API Spring Boot
+#
+# Para levantar todo: docker compose up
+# Para parar todo:    docker compose down
+# ============================================================
+
+services:
+
+  # ─── Base de datos PostgreSQL ──────────────────────────────
+  db:
+    image: postgres:16-alpine
+    container_name: tenpo-db
+    environment:
+      POSTGRES_DB: tenpo
+      POSTGRES_USER: tenpo
+      POSTGRES_PASSWORD: tenpo
+    ports:
+      - "5432:5432"    # Expuesto al host para conexión desde IDE (perfil local)
+    volumes:
+      - pg_data:/var/lib/postgresql/data   # Persistencia entre reinicios
+    healthcheck:
+      # Espera hasta que PostgreSQL esté listo antes de arrancar la app
+      test: ["CMD-SHELL", "pg_isready -U tenpo -d tenpo"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  # ─── Mock del servicio externo de porcentaje (WireMock) ────
+  percentage-mock:
+    image: wiremock/wiremock:3.9.1
+    container_name: tenpo-percentage-mock
+    ports:
+      - "8081:8080"    # Puerto 8081 en el host (para pruebas manuales)
+    volumes:
+      # Mappings: definen las respuestas que WireMock retornará
+      - ./docker/percentage-mock/mappings:/home/wiremock/mappings:ro
+    command: ["--global-response-templating", "--verbose"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://localhost:8080/__admin/health || exit 1"]
+      interval: 5s
+      retries: 5
+
+  # ─── Aplicación Spring Boot ────────────────────────────────
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: robertoriveradev/tenpo-challenge:1.0.0
+    container_name: tenpo-app
+    depends_on:
+      db:
+        condition: service_healthy        # Espera a que PostgreSQL esté listo
+      percentage-mock:
+        condition: service_healthy        # Espera a que WireMock esté listo
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+    restart: on-failure
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://localhost:8080/actuator/health || exit 1"]
+      interval: 10s
+      retries: 5
+      start_period: 30s
+
+# Volumen nombrado para persistencia de la BD
+volumes:
+  pg_data:
+    driver: local

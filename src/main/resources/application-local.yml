@@ -1,0 +1,26 @@
+# ============================================================
+# Perfil LOCAL — se activa con: spring.profiles.active=local
+# Usado cuando se corre la app desde el IDE apuntando a
+# PostgreSQL y WireMock en Docker (puertos expuestos al host)
+# ============================================================
+spring:
+  r2dbc:
+    url: r2dbc:postgresql://localhost:5432/tenpo
+    username: tenpo
+    password: tenpo
+
+  # Flyway usa JDBC — misma BD, driver diferente
+  flyway:
+    url: jdbc:postgresql://localhost:5432/tenpo
+    user: tenpo
+    password: tenpo
+
+app:
+  percentage-service:
+    # WireMock corre en puerto 8081 del host (contenedor expuesto)
+    url: http://localhost:8081
+
+logging:
+  level:
+    cl.tenpo: DEBUG
+    io.github.resilience4j: DEBUG

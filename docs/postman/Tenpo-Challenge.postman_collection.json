@@ -1,0 +1,345 @@
+{
+  "info": {
+    "_postman_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+    "name": "Tenpo Backend Challenge",
+    "description": "Colección completa para el challenge de Senior Backend Software Engineer de Tenpo.\n\nIncluye todos los endpoints y escenarios de error.\n\nBase URL: http://localhost:8080",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Cálculo",
+      "item": [
+        {
+          "name": "POST /api/v1/calculations — caso feliz",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"num1\": 5.00,\n  \"num2\": 5.00\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/calculations",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "calculations"]
+            },
+            "description": "Calcula (5 + 5) + 10% = 11.00.\n\nEl porcentaje lo provee el mock WireMock en http://localhost:8081/percentage (valor: 10)."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "originalRequest": {
+                "method": "POST",
+                "header": [{"key": "Content-Type", "value": "application/json"}],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"num1\": 5.00, \"num2\": 5.00}"
+                },
+                "url": {"raw": "{{baseUrl}}/api/v1/calculations"}
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {"key": "Content-Type", "value": "application/json"},
+                {"key": "X-Request-Id", "value": "a1b2c3d4-e5f6-7890-abcd-ef1234567890"},
+                {"key": "X-RateLimit-Limit", "value": "3"},
+                {"key": "X-RateLimit-Remaining", "value": "2"}
+              ],
+              "body": "{\n  \"result\": 11.00,\n  \"percentage\": 10.0\n}"
+            }
+          ]
+        },
+        {
+          "name": "POST /api/v1/calculations — num1 nulo (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"num1\": null,\n  \"num2\": 5.00\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/calculations",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "calculations"]
+            },
+            "description": "Debe retornar 400 Bad Request con ProblemDetail (RFC 7807) porque num1 es requerido."
+          },
+          "response": [
+            {
+              "name": "400 Bad Request",
+              "originalRequest": {
+                "method": "POST",
+                "header": [{"key": "Content-Type", "value": "application/json"}],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"num1\": null, \"num2\": 5.00}"
+                },
+                "url": {"raw": "{{baseUrl}}/api/v1/calculations"}
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [{"key": "Content-Type", "value": "application/problem+json"}],
+              "body": "{\n  \"type\": \"https://tenpo.cl/errors/validation\",\n  \"title\": \"Bad Request\",\n  \"status\": 400,\n  \"detail\": \"num1: num1 es obligatorio\",\n  \"instance\": \"/api/v1/calculations\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "POST /api/v1/calculations — con X-Request-Id custom",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Request-Id",
+                "value": "my-custom-trace-id-12345",
+                "description": "Si se envía este header, se respeta y propaga en la respuesta y los logs."
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"num1\": 10.00,\n  \"num2\": 20.00\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/calculations",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "calculations"]
+            },
+            "description": "Calcula (10 + 20) + 10% = 33.00.\n\nEl X-Request-Id enviado se propaga en la respuesta y en el header de la llamada al servicio externo."
+          }
+        },
+        {
+          "name": "POST /api/v1/calculations — rate limit (4to request)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"num1\": 1.00,\n  \"num2\": 1.00\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/calculations",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "calculations"]
+            },
+            "description": "El 4to request en menos de 1 minuto (desde la misma IP) recibe HTTP 429.\n\nEnviar este request más de 3 veces rápido para provocar el rate limit."
+          },
+          "response": [
+            {
+              "name": "429 Too Many Requests",
+              "originalRequest": {
+                "method": "POST",
+                "header": [{"key": "Content-Type", "value": "application/json"}],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"num1\": 1.00, \"num2\": 1.00}"
+                },
+                "url": {"raw": "{{baseUrl}}/api/v1/calculations"}
+              },
+              "status": "Too Many Requests",
+              "code": 429,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {"key": "Content-Type", "value": "application/problem+json"},
+                {"key": "X-RateLimit-Limit", "value": "3"},
+                {"key": "X-RateLimit-Remaining", "value": "0"},
+                {"key": "Retry-After", "value": "47"}
+              ],
+              "body": "{\n  \"type\": \"https://tenpo.cl/errors/rate-limit-exceeded\",\n  \"title\": \"Too Many Requests\",\n  \"status\": 429,\n  \"detail\": \"Has excedido el límite de 3 requests por minuto. Reintenta en 47 segundos.\",\n  \"instance\": \"/api/v1/calculations\",\n  \"timestamp\": \"2026-04-30T15:32:11Z\",\n  \"retryAfterSeconds\": 47\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Historial",
+      "item": [
+        {
+          "name": "GET /api/v1/history — primera página",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/history?page=0&size=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "history"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0",
+                  "description": "Número de página (base 0)"
+                },
+                {
+                  "key": "size",
+                  "value": "10",
+                  "description": "Registros por página"
+                }
+              ]
+            },
+            "description": "Retorna el historial paginado de todas las llamadas a la API.\n\nIncluye tanto las exitosas como las fallidas."
+          },
+          "response": [
+            {
+              "name": "200 OK — con registros",
+              "originalRequest": {
+                "method": "GET",
+                "url": {"raw": "{{baseUrl}}/api/v1/history?page=0&size=10"}
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{"key": "Content-Type", "value": "application/json"}],
+              "body": "{\n  \"page\": 0,\n  \"size\": 10,\n  \"totalElements\": 2,\n  \"totalPages\": 1,\n  \"content\": [\n    {\n      \"id\": \"550e8400-e29b-41d4-a716-446655440000\",\n      \"requestId\": \"a1b2c3d4-e5f6-7890-abcd-ef1234567890\",\n      \"endpoint\": \"POST /api/v1/calculations\",\n      \"requestParams\": \"{\\\"num1\\\":5.0,\\\"num2\\\":5.0}\",\n      \"responseBody\": \"{\\\"result\\\":11.0,\\\"percentage\\\":10.0}\",\n      \"httpStatus\": 200,\n      \"timestamp\": \"2026-04-30T15:30:00Z\"\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "GET /api/v1/history — página 2",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/history?page=1&size=5",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "history"],
+              "query": [
+                {"key": "page", "value": "1"},
+                {"key": "size", "value": "5"}
+              ]
+            },
+            "description": "Segunda página con 5 registros por página."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Observabilidad",
+      "item": [
+        {
+          "name": "GET /actuator/health",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/actuator/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["actuator", "health"]
+            },
+            "description": "Health check. Retorna {\"status\": \"UP\"} cuando la app está sana.\n\nIncluye el estado de la conexión a PostgreSQL."
+          },
+          "response": [
+            {
+              "name": "200 UP",
+              "originalRequest": {
+                "method": "GET",
+                "url": {"raw": "{{baseUrl}}/actuator/health"}
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [{"key": "Content-Type", "value": "application/json"}],
+              "body": "{\n  \"status\": \"UP\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "GET /actuator/metrics",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/actuator/metrics",
+              "host": ["{{baseUrl}}"],
+              "path": ["actuator", "metrics"]
+            },
+            "description": "Lista todas las métricas disponibles (Micrometer)."
+          }
+        },
+        {
+          "name": "GET /actuator/prometheus",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/actuator/prometheus",
+              "host": ["{{baseUrl}}"],
+              "path": ["actuator", "prometheus"]
+            },
+            "description": "Métricas en formato Prometheus para scraping. Incluye histogramas de latencia HTTP, estado del Circuit Breaker, contadores de reintentos, etc."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Documentación",
+      "item": [
+        {
+          "name": "GET /v3/api-docs",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/v3/api-docs",
+              "host": ["{{baseUrl}}"],
+              "path": ["v3", "api-docs"]
+            },
+            "description": "OpenAPI 3.0 spec en formato JSON."
+          }
+        },
+        {
+          "name": "GET /swagger-ui.html",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/swagger-ui.html",
+              "host": ["{{baseUrl}}"],
+              "path": ["swagger-ui.html"]
+            },
+            "description": "Swagger UI interactivo. Abrir en el browser para explorar y probar la API."
+          }
+        }
+      ]
+    }
+  ]
+}
